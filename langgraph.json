@@ -1,0 +1,9 @@
+{
+  "dependencies": [
+    "."
+  ],
+  "graphs": {
+    "enterprise_chatbot": "./enterprise_graph.py:create_enterprise_graph"
+  },
+  "env": ".env"
+}

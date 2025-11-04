@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LangGraph Chatbot - Graph Visualization</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .status {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .graph-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            min-height: 600px;
+            overflow: auto;
+        }
+
+        .mermaid {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 500px;
+        }
+
+        .info-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 8px;
+        }
+
+        .info-box h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .info-box ul {
+            list-style-position: inside;
+            color: #666;
+        }
+
+        .info-box li {
+            margin: 5px 0;
+        }
+
+        .legend {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .legend-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+
+        .legend-item.supervisor { border-color: #667eea; }
+        .legend-item.agent { border-color: #28a745; }
+        .legend-item.special { border-color: #ffc107; }
+
+        .legend-item h4 {
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .legend-item p {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 LangGraph Chatbot</h1>
+            <p class="subtitle">Multi-Agent System Architecture Visualization</p>
+        </header>
+
+        <div class="controls">
+            <button onclick="loadGraph()">🔄 Refresh Graph</button>
+            <button onclick="exportSVG()">💾 Export as SVG</button>
+            <button onclick="toggleLegend()">📖 Toggle Legend</button>
+            <div id="status" class="status loading">Loading...</div>
+        </div>
+
+        <div class="graph-container">
+            <div id="graph" class="mermaid">
+                Loading graph...
+            </div>
+        </div>
+
+        <div id="legend" class="info-box" style="display: none;">
+            <h3>📖 Graph Legend</h3>
+            <div class="legend">
+                <div class="legend-item supervisor">
+                    <h4>Supervisor Node</h4>
+                    <p>Central routing agent that analyzes requests and directs to specialists</p>
+                </div>
+                <div class="legend-item agent">
+                    <h4>Specialist Agents</h4>
+                    <p>Research, Analysis, Code, RAG, Compliance - Each handles specific tasks</p>
+                </div>
+                <div class="legend-item special">
+                    <h4>Special Nodes</h4>
+                    <p>Synthesis (combines results), Human Approval (HITL interruption point)</p>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 20px;">🔀 Graph Flow</h3>
+            <ul>
+                <li><strong>START →</strong> Entry point for all requests</li>
+                <li><strong>Supervisor →</strong> Analyzes intent and routes to appropriate specialist</li>
+                <li><strong>Specialist Agents →</strong> Process specific tasks (research, code, etc.)</li>
+                <li><strong>Supervisor (return) →</strong> Receives results and decides next step</li>
+                <li><strong>Synthesis →</strong> Combines results from multiple agents</li>
+                <li><strong>Human Approval →</strong> Interruption point for HITL workflows</li>
+                <li><strong>→ END</strong> Final response delivered</li>
+            </ul>
+
+            <h3 style="margin-top: 20px;">🎯 Node Types</h3>
+            <ul>
+                <li><strong>Solid arrows (→):</strong> Direct edges, always followed</li>
+                <li><strong>Dashed arrows (⤏):</strong> Conditional edges, routing based on logic</li>
+                <li><strong>Interrupt nodes:</strong> Pause execution for external input</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Mermaid
+        mermaid.initialize({
+            startOnLoad: false,
+            theme: 'default',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'linear'
+            }
+        });
+
+        // API Base URL
+        const API_BASE = 'http://localhost:8000';
+
+        // Load graph from API
+        async function loadGraph() {
+            const statusEl = document.getElementById('status');
+            const graphEl = document.getElementById('graph');
+
+            try {
+                statusEl.className = 'status loading';
+                statusEl.textContent = 'Loading graph...';
+
+                const response = await fetch(`${API_BASE}/graph/visualization`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                const diagram = data.diagram;
+
+                // Clear previous graph
+                graphEl.innerHTML = diagram;
+                graphEl.removeAttribute('data-processed');
+
+                // Render with Mermaid
+                await mermaid.run({
+                    querySelector: '.mermaid'
+                });
+
+                statusEl.className = 'status success';
+                statusEl.textContent = '✓ Graph loaded successfully';
+
+                // Auto-hide status after 3 seconds
+                setTimeout(() => {
+                    statusEl.style.opacity = '0';
+                    setTimeout(() => {
+                        statusEl.style.opacity = '1';
+                    }, 2000);
+                }, 3000);
+
+            } catch (error) {
+                console.error('Error loading graph:', error);
+                statusEl.className = 'status error';
+                statusEl.textContent = '✗ Error loading graph';
+                graphEl.innerHTML = `
+                    <div style="text-align: center; padding: 50px; color: #721c24;">
+                        <h2>❌ Failed to load graph</h2>
+                        <p>${error.message}</p>
+                        <p style="margin-top: 20px;">
+                            <strong>Make sure:</strong><br>
+                            1. API is running at ${API_BASE}<br>
+                            2. CORS is enabled<br>
+                            3. Graph visualization endpoint is accessible
+                        </p>
+                        <button onclick="loadGraph()" style="margin-top: 20px;">Try Again</button>
+                    </div>
+                `;
+            }
+        }
+
+        // Export graph as SVG
+        function exportSVG() {
+            const svg = document.querySelector('.mermaid svg');
+            if (!svg) {
+                alert('No graph to export. Please load the graph first.');
+                return;
+            }
+
+            const svgData = new XMLSerializer().serializeToString(svg);
+            const blob = new Blob([svgData], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'langgraph_architecture.svg';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            alert('✓ Graph exported as SVG!');
+        }
+
+        // Toggle legend visibility
+        function toggleLegend() {
+            const legend = document.getElementById('legend');
+            legend.style.display = legend.style.display === 'none' ? 'block' : 'none';
+        }
+
+        // Load graph on page load
+        window.addEventListener('load', () => {
+            loadGraph();
+        });
+
+        // Auto-refresh every 30 seconds (optional)
+        // setInterval(loadGraph, 30000);
+    </script>
+</body>
+</html>
